@@ -11,7 +11,7 @@ const userController = {
 
     if (!account || !password)
       return res.status(400).json({ status: 'error', message: 'Please enter account and password' });
-    
+
     const user = await User.findOne({ account });
 
     if (!user || !bcrypt.compareSync(password, user.password))
@@ -37,7 +37,7 @@ const userController = {
 
     if (password !== confirmPassword)
       return res.status(400).json({ status: 'error', message: 'password and confirmPassword are not the same' });
-    
+
     const newUser = new User({
       account,
       password: bcrypt.hashSync(password, bcrypt.genSaltSync(10)),
@@ -56,7 +56,7 @@ const userController = {
               account: user.account,
             },
           },
-        })
+        });
       })
       .catch(error => {
         return res.status(400).json({
@@ -66,10 +66,10 @@ const userController = {
       });
   },
   logout(req: Request, res: Response) {
-    req.logout((error) => {
+    req.logout(error => {
       return error
         ? res.status(400).json({ status: 'error', message: ERROR_MAP[error.code as ErrorKey] ?? error.message })
-        : res.json({ status: 'success', message: 'successfully logout' })
+        : res.json({ status: 'success', message: 'successfully logout' });
     });
   },
   async github(req: Request, res: Response) {
@@ -84,14 +84,14 @@ const userController = {
     const user = await User.findOne({ account });
 
     if (user) return res.redirect(generateAuthUrl(user));
-  
+
     const randomPassword = Math.random().toString(36).slice(-8);
 
     const hash = await bcrypt.hash(randomPassword, 10);
     const newUser = await new User({ account, password: hash }).save();
 
     return res.redirect(generateAuthUrl(newUser));
-  }
+  },
 };
 
 export default userController;

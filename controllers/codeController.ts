@@ -22,16 +22,16 @@ const codeController = {
           page,
           totalPage: Math.ceil(totalSize / limit),
           totalSize,
-        }
+        },
       });
     } catch (error) {
       return res.status(400).json({ status: 'error', message: error });
     }
   },
   async getCode(req: Request, res: Response) {
-    const code = await Code
-      .findOne({ _id: req.params.id })
-      .catch(error => res.status(400).json({ status: 'error', message: error.message }));
+    const code = await Code.findOne({ _id: req.params.id }).catch(error =>
+      res.status(400).json({ status: 'error', message: error.message }),
+    );
 
     return res.json({ status: 'success', message: 'success', resultMap: { code } });
   },
@@ -46,26 +46,26 @@ const codeController = {
           status: 'success',
           message: 'saved successfully',
           resultMap: { code },
-        })
+        });
       })
       .catch(error => res.status(400).json({ status: 'error', message: error.message }));
   },
   async updateCode(req: Request, res: Response) {
     const code = JSON.parse(req.body.codeContent);
 
-    await Code
-      .findOneAndUpdate({ _id: req.params.id, userId: req.user?.id }, code, { upsert: true })
-      .catch(error => res.status(400).json({ status: 'error', message: error.message }));
-    
+    await Code.findOneAndUpdate({ _id: req.params.id, userId: req.user?.id }, code, { upsert: true }).catch(error =>
+      res.status(400).json({ status: 'error', message: error.message }),
+    );
+
     return res.json({ status: 'success', message: 'updated successfully' });
   },
   async deleteCode(req: Request, res: Response) {
-    await Code
-      .findOneAndDelete({ _id: req.params.id, userId: req.user?.id })
-      .catch(error => res.status(400).json({ status: 'error', message: error.message }));
-    
+    await Code.findOneAndDelete({ _id: req.params.id, userId: req.user?.id }).catch(error =>
+      res.status(400).json({ status: 'error', message: error.message }),
+    );
+
     return res.json({ status: 'success', message: 'deleted successfully' });
-  }
+  },
 };
 
 export default codeController;

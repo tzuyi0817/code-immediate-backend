@@ -6,6 +6,9 @@
   "main": "index.js",
   "scripts": {
     "start": "tsx watch app.ts",
+    "lint": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -13,6 +16,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@component-hook/oxlint-config": "^1.10.0",
     "@types/cors": "^2.8.12",
     "@types/express": "^5.0.6",
     "@types/express-session": "^1.17.5",
@@ -22,6 +26,8 @@
     "@types/passport-github": "^1.1.7",
     "@types/passport-jwt": "^4.0.2",
     "@types/passport-local": "^1.0.34",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   },

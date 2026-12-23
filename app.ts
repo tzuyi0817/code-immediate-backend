@@ -18,11 +18,13 @@ app.use((req, _res, next) => {
   next();
 });
 app.use(cors());
-app.use(session({
-  secret: 'code-immediate',
-  resave: false,
-  saveUninitialized: true,
-}));
+app.use(
+  session({
+    secret: 'code-immediate',
+    resave: false,
+    saveUninitialized: true,
+  }),
+);
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(userRouter);

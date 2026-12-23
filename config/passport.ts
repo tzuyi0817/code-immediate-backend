@@ -17,42 +17,46 @@ const jwtOptions = {
   secretOrKey: JWT_SECRET,
 };
 
-passport.use(new LocalStrategy(
-  {
-    usernameField: 'account',
-  },
-  (account, password, done) => {
-    User.findOne({ account }).then(user => {
-      if (!user) {
-        return done(null, false, { message: 'This account is not registered' });
-      }
+passport.use(
+  new LocalStrategy(
+    {
+      usernameField: 'account',
+    },
+    (account, password, done) => {
+      User.findOne({ account }).then(user => {
+        if (!user) {
+          return done(null, false, { message: 'This account is not registered' });
+        }
 
-      bcrypt.compare(password, user.password, (err, isMatch) => {
-        if (err) throw err;
-        return isMatch
-          ? done(null, { id: user.id })
-          : done(null, false, { message: 'account or password incorrect' });
+        bcrypt.compare(password, user.password, (err, isMatch) => {
+          if (err) throw err;
+          return isMatch
+            ? done(null, { id: user.id })
+            : done(null, false, { message: 'account or password incorrect' });
+        });
       });
-    });
-  }
-));
+    },
+  ),
+);
 
-passport.use(new JwtStrategy(jwtOptions, (jwt_payload, done) => {
-  User.findById(jwt_payload.id)
-    .then(user => user
-      ? done(null, user)
-      : done(null, false, { message: 'This account is not registered' }))
-    .catch(() => done(null, false, { message: 'account or password incorrect' }));
-}));
+passport.use(
+  new JwtStrategy(jwtOptions, (jwt_payload, done) => {
+    User.findById(jwt_payload.id)
+      .then(user => (user ? done(null, user) : done(null, false, { message: 'This account is not registered' })))
+      .catch(() => done(null, false, { message: 'account or password incorrect' }));
+  }),
+);
 
-passport.use(new GithubStrategy(
-  {
-    clientID: GITHUB_CLIENT_ID!,
-    clientSecret: GITHUB_CLIENT_SECRET!,
-    callbackURL: GITHUB_CLIENT_CALLBACK,
-  },
-  (accessToken, refreshToken, profile, cb) => cb(null, profile)
-));
+passport.use(
+  new GithubStrategy(
+    {
+      clientID: GITHUB_CLIENT_ID!,
+      clientSecret: GITHUB_CLIENT_SECRET!,
+      callbackURL: GITHUB_CLIENT_CALLBACK,
+    },
+    (accessToken, refreshToken, profile, cb) => cb(null, profile),
+  ),
+);
 
 passport.serializeUser((user, done) => {
   done(null, user.id);

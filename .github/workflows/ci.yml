@@ -5,6 +5,11 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
+  lint:
+    uses: tzuyi0817/workflows/.github/workflows/test.yml@v1
+    with:
+      test: pnpm exec oxlint && pnpm format:check
+
   typecheck:
     uses: tzuyi0817/workflows/.github/workflows/test.yml@v1
     with:
