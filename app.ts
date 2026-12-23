@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 
 import { userRouter, codeRouter } from './routes';
-import passport from './config/passport';
+import { passport } from './config/passport';
 
 const port = 3000;
 const app = express();
@@ -32,10 +32,11 @@ app.use(codeRouter);
 
 mongoose
   .connect(process.env.MONGODB_URI || 'mongodb://localhost/code-immediate')
-  .then(() => console.log('connected to database'));
+  .then(() => console.info('connected to database'));
 
 app.listen(port, () => {
-  console.log(`server is listening on port ${port}`);
+  console.info(`server is listening on port ${port}`);
 });
 
+// oxlint-disable-next-line import/no-default-export -- Vercel 以 default export 作為進入點
 export default app;

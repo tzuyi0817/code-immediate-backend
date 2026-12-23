@@ -1,6 +1,6 @@
 import express from 'express';
-import passport from '../config/passport';
-import codeController from '../controllers/codeController';
+import { passport } from '../config/passport';
+import { codeController } from '../controllers/code-controller';
 
 const router = express.Router();
 const authenticated = passport.authenticate('jwt', { session: false });

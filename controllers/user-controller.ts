@@ -2,8 +2,8 @@ import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/user';
-import { ERROR_MAP, ErrorKey } from '../config/error';
-import { generateAuthUrl } from '../utils/generateAuthUrl';
+import { ERROR_MAP, type ErrorKey } from '../config/error';
+import { generateAuthUrl } from '../utils/generate-auth-url';
 
 const userController = {
   async login(req: Request, res: Response) {
@@ -94,4 +94,4 @@ const userController = {
   },
 };
 
-export default userController;
+export { userController };

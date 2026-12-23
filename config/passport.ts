@@ -68,4 +68,4 @@ passport.deserializeUser((id, done) => {
     .catch(err => done(err));
 });
 
-export default passport;
+export { passport };

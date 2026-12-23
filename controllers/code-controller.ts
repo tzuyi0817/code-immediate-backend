@@ -41,11 +41,11 @@ const codeController = {
 
     code
       .save()
-      .then(code => {
+      .then(savedCode => {
         return res.json({
           status: 'success',
           message: 'saved successfully',
-          resultMap: { code },
+          resultMap: { code: savedCode },
         });
       })
       .catch(error => res.status(400).json({ status: 'error', message: error.message }));
@@ -68,4 +68,4 @@ const codeController = {
   },
 };
 
-export default codeController;
+export { codeController };
