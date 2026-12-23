@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-import { Code } from '../models/code';
-import { DUPLICATE_KEY_CODE } from '../config/error';
+import { Code } from '../../models/code';
+import { DUPLICATE_KEY_CODE } from '../../config/error';
 
 const codeController = {
   async getCodeList(req: Request, res: Response) {

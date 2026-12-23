@@ -3,7 +3,8 @@
     "target": "es2016",
     "module": "commonjs",
     "esModuleInterop": true,
-    "strict": true
+    "strict": true,
+    "skipLibCheck": true
   },
-  "exclude": ["node_modules", "oxlint.config.mts"]
+  "exclude": ["node_modules", "oxlint.config.mts", "vitest.config.mts"]
 }
