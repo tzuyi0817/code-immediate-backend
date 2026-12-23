@@ -2,33 +2,31 @@ import type { Request, Response } from 'express';
 import { Code } from '../models/code';
 
 const codeController = {
-  getCodeList(req: Request, res: Response) {
+  async getCodeList(req: Request, res: Response) {
     const { page = 1 } = req.query;
     const limit = 6;
     const skip = limit * (+page - 1);
 
-    Code
-      .find({ userId: req.user?.id }, null, { skip, limit })
-      .exec(async (error, codeList) => {
-        if (error)
-          return res.status(400).json({ status: 'error', message: error });
-        
-        const data = codeList.map(({ _id, HTML, CSS, JS, VUE, codeTemplate, title }) => {
-          return { id: _id, title, HTML, CSS, JS, VUE, codeTemplate };
-        });
-        const totalSize = await Code.countDocuments({ userId: req.user?.id });
-
-        return res.json({
-          status: 'success',
-          message: 'success',
-          resultMap: {
-            codeList: data,
-            page,
-            totalPage: Math.ceil(totalSize / limit),
-            totalSize,
-          }
-        });
+    try {
+      const codeList = await Code.find({ userId: req.user?.id }, null, { skip, limit });
+      const data = codeList.map(({ _id, HTML, CSS, JS, VUE, codeTemplate, title }) => {
+        return { id: _id, title, HTML, CSS, JS, VUE, codeTemplate };
       });
+      const totalSize = await Code.countDocuments({ userId: req.user?.id });
+
+      return res.json({
+        status: 'success',
+        message: 'success',
+        resultMap: {
+          codeList: data,
+          page,
+          totalPage: Math.ceil(totalSize / limit),
+          totalSize,
+        }
+      });
+    } catch (error) {
+      return res.status(400).json({ status: 'error', message: error });
+    }
   },
   async getCode(req: Request, res: Response) {
     const code = await Code

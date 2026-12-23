@@ -35,12 +35,11 @@ passport.use(new LocalStrategy(
 ));
 
 passport.use(new JwtStrategy(jwtOptions, (jwt_payload, done) => {
-  User.findById(jwt_payload.id, (err: Error, user: Express.User) => {
-    if (err) return done(null, false, { message: 'account or password incorrect' });
-    return user
+  User.findById(jwt_payload.id)
+    .then(user => user
       ? done(null, user)
-      : done(null, false, { message: 'This account is not registered' });
-  });
+      : done(null, false, { message: 'This account is not registered' }))
+    .catch(() => done(null, false, { message: 'account or password incorrect' }));
 }));
 
 passport.use(new GithubStrategy(
@@ -57,9 +56,9 @@ passport.serializeUser((user, done) => {
 });
 
 passport.deserializeUser((id, done) => {
-  User.findById(id, (err: Error, user: Express.User) => {
-    done(err, user);
-  });
+  User.findById(id)
+    .then(user => done(null, user))
+    .catch(err => done(err));
 });
 
 export default passport;
