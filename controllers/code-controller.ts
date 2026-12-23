@@ -29,42 +29,43 @@ const codeController = {
     }
   },
   async getCode(req: Request, res: Response) {
-    const code = await Code.findOne({ _id: req.params.id }).catch(error =>
-      res.status(400).json({ status: 'error', message: error.message }),
-    );
+    try {
+      const code = await Code.findOne({ _id: req.params.id });
 
-    return res.json({ status: 'success', message: 'success', resultMap: { code } });
+      return res.json({ status: 'success', message: 'success', resultMap: { code } });
+    } catch (error) {
+      return res.status(400).json({ status: 'error', message: (error as Error).message });
+    }
   },
-  postCode(req: Request, res: Response) {
-    const codeContent = JSON.parse(req.body.codeContent);
-    const code = new Code({ ...codeContent, userId: req.user?.id });
+  async postCode(req: Request, res: Response) {
+    try {
+      const codeContent = JSON.parse(req.body.codeContent);
+      const code = await new Code({ ...codeContent, userId: req.user?.id }).save();
 
-    code
-      .save()
-      .then(savedCode => {
-        return res.json({
-          status: 'success',
-          message: 'saved successfully',
-          resultMap: { code: savedCode },
-        });
-      })
-      .catch(error => res.status(400).json({ status: 'error', message: error.message }));
+      return res.json({ status: 'success', message: 'saved successfully', resultMap: { code } });
+    } catch (error) {
+      return res.status(400).json({ status: 'error', message: (error as Error).message });
+    }
   },
   async updateCode(req: Request, res: Response) {
-    const code = JSON.parse(req.body.codeContent);
+    try {
+      const code = JSON.parse(req.body.codeContent);
 
-    await Code.findOneAndUpdate({ _id: req.params.id, userId: req.user?.id }, code, { upsert: true }).catch(error =>
-      res.status(400).json({ status: 'error', message: error.message }),
-    );
+      await Code.findOneAndUpdate({ _id: req.params.id, userId: req.user?.id }, code, { upsert: true });
 
-    return res.json({ status: 'success', message: 'updated successfully' });
+      return res.json({ status: 'success', message: 'updated successfully' });
+    } catch (error) {
+      return res.status(400).json({ status: 'error', message: (error as Error).message });
+    }
   },
   async deleteCode(req: Request, res: Response) {
-    await Code.findOneAndDelete({ _id: req.params.id, userId: req.user?.id }).catch(error =>
-      res.status(400).json({ status: 'error', message: error.message }),
-    );
+    try {
+      await Code.findOneAndDelete({ _id: req.params.id, userId: req.user?.id });
 
-    return res.json({ status: 'success', message: 'deleted successfully' });
+      return res.json({ status: 'success', message: 'deleted successfully' });
+    } catch (error) {
+      return res.status(400).json({ status: 'error', message: (error as Error).message });
+    }
   },
 };
 
