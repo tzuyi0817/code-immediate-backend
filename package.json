@@ -1,6 +1,7 @@
 {
   "name": "code-immediate-backend",
   "version": "1.0.0",
+  "packageManager": "pnpm@12.26.0",
   "description": "",
   "main": "index.js",
   "scripts": {
