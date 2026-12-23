@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { Code } from '../models/code';
+import { DUPLICATE_KEY_CODE } from '../config/error';
 
 const codeController = {
   async getCodeList(req: Request, res: Response) {
@@ -25,7 +26,7 @@ const codeController = {
         },
       });
     } catch (error) {
-      return res.status(400).json({ status: 'error', message: error });
+      return res.status(400).json({ status: 'error', message: (error as Error).message });
     }
   },
   async getCode(req: Request, res: Response) {
@@ -55,7 +56,11 @@ const codeController = {
 
       return res.json({ status: 'success', message: 'updated successfully' });
     } catch (error) {
-      return res.status(400).json({ status: 'error', message: (error as Error).message });
+      // upsert 找不到自己的資料時會改為新增，id 屬於其他使用者就會撞鍵
+      const isDuplicateKey = (error as { code?: number }).code === DUPLICATE_KEY_CODE;
+      const message = isDuplicateKey ? 'You do not have permission to update this code' : (error as Error).message;
+
+      return res.status(400).json({ status: 'error', message });
     }
   },
   async deleteCode(req: Request, res: Response) {
