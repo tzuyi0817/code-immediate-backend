@@ -34,7 +34,9 @@ mongoose
   .connect(process.env.MONGODB_URI || 'mongodb://localhost/code-immediate')
   .then(() => console.info('connected to database'));
 
-app.listen(port, () => {
+app.listen(port, error => {
+  if (error) throw error;
+
   console.info(`server is listening on port ${port}`);
 });
 
