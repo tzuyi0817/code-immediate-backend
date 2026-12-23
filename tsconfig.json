@@ -1,8 +1,9 @@
 {
   "compilerOptions": {
     "target": "es2016",
-    "module": "commonjs",                                
+    "module": "commonjs",
     "esModuleInterop": true,
-    "strict": true,
-  }
+    "strict": true
+  },
+  "exclude": ["node_modules", "oxlint.config.mts"]
 }

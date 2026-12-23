@@ -1,4 +1,4 @@
-import { Schema, model } from "mongoose";
+import { Schema, model } from 'mongoose';
 import type { IUser } from '../types/user';
 
 const userSchema = new Schema<IUser>({
@@ -9,7 +9,7 @@ const userSchema = new Schema<IUser>({
   },
   password: {
     type: String,
-    required: true
+    required: true,
   },
 });
 
