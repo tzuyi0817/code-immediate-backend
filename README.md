@@ -10,6 +10,10 @@ This is an api of the code immediate backend, the database uses MonogoDB.
 - JWT Authentication
 - RESTful errors
 
+## Requirements
+
+- Node.js 22.22.1 or later (required by the lint and commit hook tooling)
+
 ## Routes List:
 
 ### User
