@@ -27,7 +27,7 @@ passport.use(new LocalStrategy(
       bcrypt.compare(password, user.password, (err, isMatch) => {
         if (err) throw err;
         return isMatch
-          ? done(null, user)
+          ? done(null, { id: user.id })
           : done(null, false, { message: 'account or password incorrect' });
       });
     });
