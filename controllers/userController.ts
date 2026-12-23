@@ -87,14 +87,10 @@ const userController = {
   
     const randomPassword = Math.random().toString(36).slice(-8);
 
-    bcrypt.genSalt(10, (err, salt) => {
-      bcrypt.hash(randomPassword, salt, async (err, hash) => {
-        const newUser = new User({ account, password: hash });
-        const user = await newUser.save();
+    const hash = await bcrypt.hash(randomPassword, 10);
+    const newUser = await new User({ account, password: hash }).save();
 
-        res.redirect(generateAuthUrl(user));
-      })
-    });
+    return res.redirect(generateAuthUrl(newUser));
   }
 };
 

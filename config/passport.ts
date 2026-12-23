@@ -9,6 +9,9 @@ const LocalStrategy = passportLocal.Strategy;
 const { Strategy: JwtStrategy, ExtractJwt } = passportJWT;
 const GithubStrategy = passportGithub.Strategy;
 const { JWT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_CLIENT_CALLBACK } = process.env;
+
+if (!JWT_SECRET) throw new Error('JWT_SECRET is required');
+
 const jwtOptions = {
   jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
   secretOrKey: JWT_SECRET,
