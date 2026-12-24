@@ -9,12 +9,16 @@ const codeController = {
   async getCodeList(req: Request, res: Response) {
     const { page = 1 } = req.query;
     const limit = 6;
-    const skip = limit * (+page - 1);
+    const skip = limit * (Number(page) - 1);
 
     try {
-      const codeList = await Code.find({ userId: req.user?.id }, null, { skip, limit });
-      const data = codeList.map(({ _id, HTML, CSS, JS, VUE, codeTemplate, title }) => {
-        return { id: _id, title, HTML, CSS, JS, VUE, codeTemplate };
+      // 列表不需要檔案內容，直接不從資料庫取出
+      const codeList = await Code.find({ userId: req.user?.id }, '-files', { skip, limit });
+      const data = codeList.map(({ _id, HTML, CSS, JS, VUE, codeTemplate, title, schemaVersion }) => {
+        // 舊前端直接以列表裡的四格開啟專案，舊格式維持原本的回傳內容
+        return schemaVersion === undefined
+          ? { id: _id, title, HTML, CSS, JS, VUE, codeTemplate }
+          : { id: _id, title, codeTemplate, schemaVersion };
       });
       const totalSize = await Code.countDocuments({ userId: req.user?.id });
 

@@ -35,3 +35,27 @@ This is an api of the code immediate backend, the database uses MonogoDB.
 | `GET`    | `api/code/{id}` | `controllers\code-controller@getCode`     |
 | `PUT`    | `api/code/{id}` | `controllers\code-controller@updateCode`  |
 | `DELETE` | `api/code/{id}` | `controllers\code-controller@deleteCode`  |
+
+### Project formats
+
+`POST` and `PUT` take a `codeContent` field: a JSON string in one of two formats.
+
+| Format    | `schemaVersion` | Content                                                |
+| --------- | --------------- | ------------------------------------------------------ |
+| File tree | `2`             | `files: [{ path, content }]`                           |
+| Legacy    | omitted         | `HTML`, `CSS`, `JS`, `VUE` (kept for the old frontend) |
+
+- Saving a legacy project in the file tree format removes its four panes. A file tree project cannot be overwritten with the legacy format.
+- `GET api/code` returns `id`, `title`, `codeTemplate` and `schemaVersion` for file tree projects, without `files`. Legacy projects still include the four panes.
+
+### Limits
+
+| Limit                 | Value               | Response when exceeded                |
+| --------------------- | ------------------- | ------------------------------------- |
+| Request body          | 1MB                 | `413`, `code: PAYLOAD_TOO_LARGE`      |
+| Projects per user     | 50                  | `403`, `code: PROJECT_LIMIT_EXCEEDED` |
+| Files per project     | 200                 | `400`                                 |
+| Size of a file        | 200KB (UTF-8 bytes) | `400`                                 |
+| Length of a file path | 255 characters      | `400`                                 |
+
+File paths are relative and separated by `/`. Absolute paths, backslashes, duplicate paths and `.`, `..` or empty segments are rejected with `400`.

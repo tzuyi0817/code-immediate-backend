@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MAX_PROJECT_COUNT } from '../../config/code';
 import { createApp } from '../../create-app';
@@ -393,5 +393,45 @@ describe('code api（容量上限）', () => {
 
     expect(updated.status).toBe(200);
     expect(created.status).toBe(200);
+  });
+});
+
+describe('code api（列表）', () => {
+  useTestDatabase();
+
+  it('檔案樹格式只回列表需要的欄位，不含 files', async () => {
+    const user = await createTestUser();
+    const created = await postProject(user.authorization, createFileTreeProject('tree'));
+
+    const response = await request(app).get('/api/code').set('Authorization', user.authorization);
+
+    expect(response.body.resultMap.codeList).toEqual([
+      { id: created.body.resultMap.code._id, title: 'tree', codeTemplate: 'Vue', schemaVersion: 2 },
+    ]);
+  });
+
+  it('兩種格式混在同一頁時各自回對應的欄位', async () => {
+    const user = await createTestUser();
+    const legacy = createLegacyProject('legacy');
+
+    await postProject(user.authorization, legacy);
+    await postProject(user.authorization, createFileTreeProject('tree'));
+
+    const response = await request(app).get('/api/code').set('Authorization', user.authorization);
+    const [first, second] = response.body.resultMap.codeList;
+
+    expect(first).toEqual({ ...legacy, id: expect.any(String) });
+    expect(second).toEqual({ id: expect.any(String), title: 'tree', codeTemplate: 'Vue', schemaVersion: 2 });
+  });
+
+  it('查詢時不從資料庫取出 files', async () => {
+    const user = await createTestUser();
+    const find = vi.spyOn(Code, 'find');
+
+    await postProject(user.authorization, createFileTreeProject());
+    await request(app).get('/api/code').set('Authorization', user.authorization);
+
+    expect(find.mock.calls[0][1]).toBe('-files');
+    find.mockRestore();
   });
 });
