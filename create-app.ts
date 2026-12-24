@@ -3,6 +3,7 @@ import session from 'express-session';
 import cors from 'cors';
 
 import { userRouter, codeRouter } from './routes';
+import { MAX_BODY_SIZE } from './config/code';
 import { passport } from './config/passport';
 
 // 預設錯誤處理會印出整個 error 物件，body 解析錯誤的物件含原始內容（可能有明文密碼）
@@ -11,6 +12,15 @@ const bodyErrorHandler: express.ErrorRequestHandler = (error, _req, res, next) =
   if (typeof error.type !== 'string') return next(error);
 
   console.error(`invalid request body: ${error.type}`);
+
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({
+      status: 'error',
+      code: 'PAYLOAD_TOO_LARGE',
+      message: `Request body exceeds the ${MAX_BODY_SIZE.toUpperCase()} limit.`,
+    });
+  }
+
   res.status(error.status).json({ status: 'error', message: 'Invalid request body' });
 };
 
@@ -19,7 +29,7 @@ export function createApp() {
   const app = express();
 
   app.use(express.urlencoded({ extended: false }));
-  app.use(express.json());
+  app.use(express.json({ limit: MAX_BODY_SIZE }));
 
   // 請求沒有 body 時不再預設為空物件，這裡補回以維持 controller 的解構行為
   app.use((req, _res, next) => {

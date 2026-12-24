@@ -1,7 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
+import { MAX_PROJECT_COUNT } from '../../config/code';
 import { createApp } from '../../create-app';
+import { Code } from '../../models/code';
 import { createTestUser, useTestDatabase } from '../../tests/helpers';
 
 const app = createApp();
@@ -304,5 +306,92 @@ describe('code api（寫入保護）', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe('HTML, CSS, JS and VUE are required');
+  });
+});
+
+async function fillProjects(userId: string) {
+  const projects = Array.from({ length: MAX_PROJECT_COUNT }, (_, index) => ({
+    ...createFileTreeProject(`project ${index}`),
+    userId,
+  }));
+
+  return Code.insertMany(projects);
+}
+
+describe('code api（容量上限）', () => {
+  useTestDatabase();
+
+  const KB = 1024;
+  const createSizedProject = (fileCount: number) => ({
+    ...createFileTreeProject(),
+    files: Array.from({ length: fileCount }, (_, index) => ({
+      path: `src/${index}.txt`,
+      content: 'a'.repeat(190 * KB),
+    })),
+  });
+
+  it('接受超過 100KB、未達 1MB 的專案', async () => {
+    const user = await createTestUser();
+    const project = createSizedProject(5);
+
+    const created = await postProject(user.authorization, project);
+    const code = await fetchProject(created.body.resultMap.code._id);
+
+    expect(created.status).toBe(200);
+    expect(code.files).toEqual(project.files);
+  });
+
+  it('body 超過 1MB 時回 413 與明確訊息', async () => {
+    const user = await createTestUser();
+
+    const response = await postProject(user.authorization, createSizedProject(6));
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({
+      status: 'error',
+      code: 'PAYLOAD_TOO_LARGE',
+      message: 'Request body exceeds the 1MB limit.',
+    });
+  });
+
+  it('已達專案數上限時拒絕新增，並附上錯誤代碼', async () => {
+    const user = await createTestUser();
+
+    await fillProjects(user.id);
+
+    const response = await postProject(user.authorization, createFileTreeProject());
+    const list = await request(app).get('/api/code').set('Authorization', user.authorization);
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      status: 'error',
+      code: 'PROJECT_LIMIT_EXCEEDED',
+      message: 'Project limit reached (50). Please delete projects you no longer use.',
+    });
+    expect(list.body.resultMap.totalSize).toBe(MAX_PROJECT_COUNT);
+  });
+
+  it('上限以使用者各自計算', async () => {
+    const full = await createTestUser('full');
+    const other = await createTestUser('other');
+
+    await fillProjects(full.id);
+
+    const response = await postProject(other.authorization, createFileTreeProject());
+
+    expect(response.status).toBe(200);
+  });
+
+  it('已達上限時仍可更新既有專案，刪除一筆後可再新增', async () => {
+    const user = await createTestUser();
+    const [first] = await fillProjects(user.id);
+
+    const updated = await putProject(user.authorization, first.id, createFileTreeProject('renamed'));
+
+    await request(app).delete(`/api/code/${first.id}`).set('Authorization', user.authorization);
+    const created = await postProject(user.authorization, createFileTreeProject());
+
+    expect(updated.status).toBe(200);
+    expect(created.status).toBe(200);
   });
 });

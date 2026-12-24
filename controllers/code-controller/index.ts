@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { MAX_PROJECT_COUNT } from '../../config/code';
 import { Code } from '../../models/code';
 import { LEGACY_MODELS, parseCodeContent } from './parse-code-content';
 
@@ -48,6 +49,17 @@ const codeController = {
     }
 
     try {
+      const projectCount = await Code.countDocuments({ userId: req.user?.id });
+
+      if (projectCount >= MAX_PROJECT_COUNT) {
+        // 前端以 code 辨識這個錯誤並引導使用者開啟專案列表
+        return res.status(403).json({
+          status: 'error',
+          code: 'PROJECT_LIMIT_EXCEEDED',
+          message: `Project limit reached (${MAX_PROJECT_COUNT}). Please delete projects you no longer use.`,
+        });
+      }
+
       const code = await new Code({ ...parsed.data, userId: req.user?.id }).save();
 
       return res.json({ status: 'success', message: 'saved successfully', resultMap: { code } });
