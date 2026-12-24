@@ -111,7 +111,7 @@ describe('code api（四格格式）', () => {
     expect(fetched.body.resultMap.code).toMatchObject({ title: 'renamed', JS: { content: 'console.log(2);' } });
   });
 
-  it('更新別人的專案回 404，內容不變', async () => {
+  it('更新別人的專案回 403 與權限訊息，內容不變', async () => {
     const owner = await createTestUser('owner');
     const other = await createTestUser('other');
     const created = await postProject(owner.authorization, createLegacyProject());
@@ -123,7 +123,12 @@ describe('code api（四格格式）', () => {
       .send({ codeContent: JSON.stringify(createLegacyProject('hijacked')) });
     const fetched = await request(app).get(`/api/code/${id}`);
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      status: 'error',
+      code: 'PROJECT_FORBIDDEN',
+      message: 'You do not have permission to update this code',
+    });
     expect(fetched.body.resultMap.code.title).toBe('legacy project');
   });
 
@@ -257,7 +262,7 @@ describe('code api（檔案樹格式）', () => {
     expect(code).not.toHaveProperty('VUE');
   });
 
-  it('不能以舊格式覆寫新格式專案', async () => {
+  it('以舊格式覆寫新格式專案回 409，內容不變', async () => {
     const user = await createTestUser();
     const project = createFileTreeProject();
     const created = await postProject(user.authorization, project);
@@ -266,7 +271,12 @@ describe('code api（檔案樹格式）', () => {
     const response = await putProject(user.authorization, id, createLegacyProject());
     const code = await fetchProject(id);
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      status: 'error',
+      code: 'PROJECT_FORMAT_OUTDATED',
+      message: 'This project was saved in a newer format. Please reload the page.',
+    });
     expect(code.files).toEqual(project.files);
     expect(code).not.toHaveProperty('HTML');
   });
@@ -282,7 +292,7 @@ describe('code api（寫入保護）', () => {
     const list = await request(app).get('/api/code').set('Authorization', user.authorization);
 
     expect(response.status).toBe(404);
-    expect(response.body).toEqual({ status: 'error', message: 'Project not found' });
+    expect(response.body).toEqual({ status: 'error', code: 'PROJECT_NOT_FOUND', message: 'Project not found' });
     expect(list.body.resultMap.totalSize).toBe(0);
   });
 
@@ -296,6 +306,24 @@ describe('code api（寫入保護）', () => {
     const code = await fetchProject(id);
 
     expect(code.userId).toBe(owner.id);
+  });
+
+  it.each([
+    ['檔案樹格式的 title 為空字串', createFileTreeProject(), { title: '' }],
+    ['檔案樹格式的 title 為 null', createFileTreeProject(), { title: null }],
+    ['檔案樹格式的 codeTemplate 為空字串', createFileTreeProject(), { codeTemplate: '' }],
+    ['四格格式的 title 為空字串', createLegacyProject(), { title: '' }],
+    ['四格格式的 HTML 缺少 language', createLegacyProject(), { HTML: {} }],
+  ])('更新時%s，回 400 且內容不變', async (_name, project, override) => {
+    const user = await createTestUser();
+    const created = await postProject(user.authorization, project);
+    const id = created.body.resultMap.code._id;
+
+    const response = await putProject(user.authorization, id, { ...project, ...override });
+    const code = await fetchProject(id);
+
+    expect(response.status).toBe(400);
+    expect(code).toMatchObject(project);
   });
 
   it('舊格式缺少四格時回 400', async () => {
@@ -341,6 +369,22 @@ describe('code api（容量上限）', () => {
     expect(code.files).toEqual(project.files);
   });
 
+  it('表單編碼的 body 適用同樣的 1MB 上限', async () => {
+    const user = await createTestUser();
+    const sendForm = (fileCount: number) =>
+      request(app)
+        .post('/api/code')
+        .set('Authorization', user.authorization)
+        .type('form')
+        .send({ codeContent: JSON.stringify(createSizedProject(fileCount)) });
+
+    const accepted = await sendForm(5);
+    const rejected = await sendForm(6);
+
+    expect(accepted.status).toBe(200);
+    expect(rejected.status).toBe(413);
+  });
+
   it('body 超過 1MB 時回 413 與明確訊息', async () => {
     const user = await createTestUser();
 
@@ -352,6 +396,8 @@ describe('code api（容量上限）', () => {
       code: 'PAYLOAD_TOO_LARGE',
       message: 'Request body exceeds the 1MB limit.',
     });
+    // 少了這個標頭，瀏覽器會擋下回應，跨來源的前端讀不到上面的訊息
+    expect(response.headers['access-control-allow-origin']).toBe('*');
   });
 
   it('已達專案數上限時拒絕新增，並附上錯誤代碼', async () => {

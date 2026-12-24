@@ -28,7 +28,9 @@ const bodyErrorHandler: express.ErrorRequestHandler = (error, _req, res, next) =
 export function createApp() {
   const app = express();
 
-  app.use(express.urlencoded({ extended: false }));
+  // 必須在 body 解析之前，解析失敗（例如 413）的回應才會帶 CORS 標頭，跨來源的前端才讀得到
+  app.use(cors());
+  app.use(express.urlencoded({ extended: false, limit: MAX_BODY_SIZE }));
   app.use(express.json({ limit: MAX_BODY_SIZE }));
 
   // 請求沒有 body 時不再預設為空物件，這裡補回以維持 controller 的解構行為
@@ -37,7 +39,6 @@ export function createApp() {
     next();
   });
 
-  app.use(cors());
   app.use(
     session({
       secret: 'code-immediate',

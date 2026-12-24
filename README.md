@@ -48,6 +48,14 @@ This is an api of the code immediate backend, the database uses MonogoDB.
 - Saving a legacy project in the file tree format removes its four panes. A file tree project cannot be overwritten with the legacy format.
 - `GET api/code` returns `id`, `title`, `codeTemplate` and `schemaVersion` for file tree projects, without `files`. Legacy projects still include the four panes.
 
+### Update errors
+
+| Case                                                 | Response                               |
+| ---------------------------------------------------- | -------------------------------------- |
+| Project does not exist                               | `404`, `code: PROJECT_NOT_FOUND`       |
+| Project belongs to another user                      | `403`, `code: PROJECT_FORBIDDEN`       |
+| Legacy format sent to a project saved as a file tree | `409`, `code: PROJECT_FORMAT_OUTDATED` |
+
 ### Limits
 
 | Limit                 | Value               | Response when exceeded                |

@@ -5,6 +5,27 @@ import { LEGACY_MODELS, parseCodeContent } from './parse-code-content';
 
 const UNSET_LEGACY_MODELS = Object.fromEntries(LEGACY_MODELS.map(model => [model, 1] as const));
 
+/**
+ * 更新不到專案時查明原因，讓前端能分辨並顯示正確的訊息。
+ * 任何人都能以 id 讀取專案，所以區分「不存在」與「沒有權限」不會多洩漏資訊。
+ */
+async function findUpdateFailure({ _id, userId }: { _id: Request['params'][string]; userId?: string }) {
+  const project = await Code.findOne({ _id }, 'userId');
+
+  if (!project) return { status: 404, code: 'PROJECT_NOT_FOUND', message: 'Project not found' };
+
+  if (project.userId.toString() !== userId) {
+    return { status: 403, code: 'PROJECT_FORBIDDEN', message: 'You do not have permission to update this code' };
+  }
+
+  // 自己的專案仍更新不到，只會是以舊格式寫入檔案樹專案
+  return {
+    status: 409,
+    code: 'PROJECT_FORMAT_OUTDATED',
+    message: 'This project was saved in a newer format. Please reload the page.',
+  };
+}
+
 const codeController = {
   async getCodeList(req: Request, res: Response) {
     const { page = 1 } = req.query;
@@ -81,10 +102,22 @@ const codeController = {
       // 以新格式存檔時移除四格；舊格式只能更新舊格式的專案，避免舊前端把檔案樹專案寫成兩種格式並存
       const code =
         parsed.format === 'fileTree'
-          ? await Code.findOneAndUpdate(owned, { $set: parsed.data, $unset: UNSET_LEGACY_MODELS })
-          : await Code.findOneAndUpdate({ ...owned, schemaVersion: { $exists: false } }, { $set: parsed.data });
+          ? await Code.findOneAndUpdate(
+              owned,
+              { $set: parsed.data, $unset: UNSET_LEGACY_MODELS },
+              { runValidators: true },
+            )
+          : await Code.findOneAndUpdate(
+              { ...owned, schemaVersion: { $exists: false } },
+              { $set: parsed.data },
+              { runValidators: true },
+            );
 
-      if (!code) return res.status(404).json({ status: 'error', message: 'Project not found' });
+      if (!code) {
+        const { status, ...failure } = await findUpdateFailure(owned);
+
+        return res.status(status).json({ status: 'error', ...failure });
+      }
 
       return res.json({ status: 'success', message: 'updated successfully' });
     } catch (error) {
