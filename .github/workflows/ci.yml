@@ -14,3 +14,8 @@ jobs:
     uses: tzuyi0817/workflows/.github/workflows/test.yml@v1
     with:
       test: pnpm typecheck
+
+  test:
+    uses: tzuyi0817/workflows/.github/workflows/test.yml@v1
+    with:
+      test: pnpm test

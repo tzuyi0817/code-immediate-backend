@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: false
+  # postinstall 只是預先下載 mongod；略過後改在第一次啟動時下載
+  mongodb-memory-server: false
