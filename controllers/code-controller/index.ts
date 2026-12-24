@@ -1,9 +1,12 @@
 import type { Request, Response } from 'express';
+import { isObjectIdOrHexString } from 'mongoose';
 import { MAX_PROJECT_COUNT } from '../../config/code';
 import { Code } from '../../models/code';
 import { LEGACY_MODELS, parseCodeContent } from './parse-code-content';
 
 const UNSET_LEGACY_MODELS = Object.fromEntries(LEGACY_MODELS.map(model => [model, 1] as const));
+
+const PROJECT_NOT_FOUND = { code: 'PROJECT_NOT_FOUND', message: 'Project not found' };
 
 /**
  * 更新不到專案時查明原因，讓前端能分辨並顯示正確的訊息。
@@ -12,7 +15,7 @@ const UNSET_LEGACY_MODELS = Object.fromEntries(LEGACY_MODELS.map(model => [model
 async function findUpdateFailure({ _id, userId }: { _id: Request['params'][string]; userId?: string }) {
   const project = await Code.findOne({ _id }, 'userId');
 
-  if (!project) return { status: 404, code: 'PROJECT_NOT_FOUND', message: 'Project not found' };
+  if (!project) return { status: 404, ...PROJECT_NOT_FOUND };
 
   if (project.userId.toString() !== userId) {
     return { status: 403, code: 'PROJECT_FORBIDDEN', message: 'You do not have permission to update this code' };
@@ -58,6 +61,11 @@ const codeController = {
     }
   },
   async getCode(req: Request, res: Response) {
+    // 格式錯誤的 id（例如不完整的分享連結）會讓 Mongoose 拋出內部訊息，先當成專案不存在處理
+    if (!isObjectIdOrHexString(req.params.id)) {
+      return res.status(404).json({ status: 'error', ...PROJECT_NOT_FOUND });
+    }
+
     try {
       const code = await Code.findOne({ _id: req.params.id });
 
@@ -96,6 +104,10 @@ const codeController = {
     const parsed = parseCodeContent(req.body.codeContent);
 
     if (!parsed.ok) return res.status(400).json({ status: 'error', message: parsed.message });
+
+    if (!isObjectIdOrHexString(req.params.id)) {
+      return res.status(404).json({ status: 'error', ...PROJECT_NOT_FOUND });
+    }
 
     try {
       const owned = { _id: req.params.id, userId: req.user?.id };

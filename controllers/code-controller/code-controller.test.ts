@@ -284,6 +284,22 @@ describe('code api（寫入保護）', () => {
     expect(code).toMatchObject(project);
   });
 
+  it.each([
+    ['長度不足', 'abc'],
+    ['24 字元但不是十六進位', 'z'.repeat(24)],
+  ])('id %s時，讀取與更新都回 404，不帶出資料庫訊息', async (_name, id) => {
+    const user = await createTestUser();
+    const notFound = { status: 'error', code: 'PROJECT_NOT_FOUND', message: 'Project not found' };
+
+    const fetched = await request(app).get(`/api/code/${id}`);
+    const updated = await putProject(user.authorization, id, createFileTreeProject());
+
+    expect(fetched.status).toBe(404);
+    expect(fetched.body).toEqual(notFound);
+    expect(updated.status).toBe(404);
+    expect(updated.body).toEqual(notFound);
+  });
+
   it('舊格式缺少四格時回 400', async () => {
     const user = await createTestUser();
     const project = { ...createLegacyProject(), VUE: undefined };
