@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
 import { Code } from '../../models/code';
-import { DUPLICATE_KEY_CODE } from '../../config/error';
+import { LEGACY_MODELS, parseCodeContent } from './parse-code-content';
+
+const UNSET_LEGACY_MODELS = Object.fromEntries(LEGACY_MODELS.map(model => [model, 1] as const));
 
 const codeController = {
   async getCodeList(req: Request, res: Response) {
@@ -39,9 +41,14 @@ const codeController = {
     }
   },
   async postCode(req: Request, res: Response) {
+    const parsed = parseCodeContent(req.body.codeContent);
+
+    if (!parsed.ok) {
+      return res.status(400).json({ status: 'error', message: parsed.message });
+    }
+
     try {
-      const codeContent = JSON.parse(req.body.codeContent);
-      const code = await new Code({ ...codeContent, userId: req.user?.id }).save();
+      const code = await new Code({ ...parsed.data, userId: req.user?.id }).save();
 
       return res.json({ status: 'success', message: 'saved successfully', resultMap: { code } });
     } catch (error) {
@@ -49,18 +56,23 @@ const codeController = {
     }
   },
   async updateCode(req: Request, res: Response) {
-    try {
-      const code = JSON.parse(req.body.codeContent);
+    const parsed = parseCodeContent(req.body.codeContent);
 
-      await Code.findOneAndUpdate({ _id: req.params.id, userId: req.user?.id }, code, { upsert: true });
+    if (!parsed.ok) return res.status(400).json({ status: 'error', message: parsed.message });
+
+    try {
+      const owned = { _id: req.params.id, userId: req.user?.id };
+      // 以新格式存檔時移除四格；舊格式只能更新舊格式的專案，避免舊前端把檔案樹專案寫成兩種格式並存
+      const code =
+        parsed.format === 'fileTree'
+          ? await Code.findOneAndUpdate(owned, { $set: parsed.data, $unset: UNSET_LEGACY_MODELS })
+          : await Code.findOneAndUpdate({ ...owned, schemaVersion: { $exists: false } }, { $set: parsed.data });
+
+      if (!code) return res.status(404).json({ status: 'error', message: 'Project not found' });
 
       return res.json({ status: 'success', message: 'updated successfully' });
     } catch (error) {
-      // upsert 找不到自己的資料時會改為新增，id 屬於其他使用者就會撞鍵
-      const isDuplicateKey = (error as { code?: number }).code === DUPLICATE_KEY_CODE;
-      const message = isDuplicateKey ? 'You do not have permission to update this code' : (error as Error).message;
-
-      return res.status(400).json({ status: 'error', message });
+      return res.status(400).json({ status: 'error', message: (error as Error).message });
     }
   },
   async deleteCode(req: Request, res: Response) {
