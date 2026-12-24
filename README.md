@@ -56,6 +56,8 @@ This is an api of the code immediate backend, the database uses MonogoDB.
 | Project belongs to another user                      | `403`, `code: PROJECT_FORBIDDEN`       |
 | Legacy format sent to a project saved as a file tree | `409`, `code: PROJECT_FORMAT_OUTDATED` |
 
+`GET` and `DELETE` also return `404`, `code: PROJECT_NOT_FOUND` when the id is malformed. For a well-formed id that does not exist, `GET` returns `200` with `resultMap.code` set to `null`, and `DELETE` returns `200`.
+
 ### Limits
 
 | Limit                 | Value               | Response when exceeded                |

@@ -137,6 +137,10 @@ const codeController = {
     }
   },
   async deleteCode(req: Request, res: Response) {
+    if (!isObjectIdOrHexString(req.params.id)) {
+      return res.status(404).json({ status: 'error', ...PROJECT_NOT_FOUND });
+    }
+
     try {
       await Code.findOneAndDelete({ _id: req.params.id, userId: req.user?.id });
 

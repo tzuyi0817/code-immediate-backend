@@ -287,17 +287,20 @@ describe('code api（寫入保護）', () => {
   it.each([
     ['長度不足', 'abc'],
     ['24 字元但不是十六進位', 'z'.repeat(24)],
-  ])('id %s時，讀取與更新都回 404，不帶出資料庫訊息', async (_name, id) => {
+  ])('id %s時，讀取、更新與刪除都回 404，不帶出資料庫訊息', async (_name, id) => {
     const user = await createTestUser();
     const notFound = { status: 'error', code: 'PROJECT_NOT_FOUND', message: 'Project not found' };
 
     const fetched = await request(app).get(`/api/code/${id}`);
     const updated = await putProject(user.authorization, id, createFileTreeProject());
+    const deleted = await request(app).delete(`/api/code/${id}`).set('Authorization', user.authorization);
 
     expect(fetched.status).toBe(404);
     expect(fetched.body).toEqual(notFound);
     expect(updated.status).toBe(404);
     expect(updated.body).toEqual(notFound);
+    expect(deleted.status).toBe(404);
+    expect(deleted.body).toEqual(notFound);
   });
 
   it('舊格式缺少四格時回 400', async () => {
